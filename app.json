@@ -43,6 +43,7 @@
     "experiments": {
       "typedRoutes": false,
       "reactCompiler": true
-    }
+    },
+    "owner": "milliacs"
   }
 }
