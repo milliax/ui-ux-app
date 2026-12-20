@@ -1,18 +1,47 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { router, useSegments } from 'expo-router';
+import { Stack } from 'expo-router/stack';
 import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { Toast } from '@/components/toast';
+import { C } from '@/constants/theme';
+import { StoreProvider, useStore } from '@/lib/store';
 
 SplashScreen.preventAutoHideAsync();
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+function Gate() {
+  const { ready, s } = useStore();
+  const segments = useSegments();
+  const onLogin = segments[0] === 'login';
+  useEffect(() => {
+    if (!ready) return;
+    SplashScreen.hideAsync();
+    if (!s.user && !onLogin) router.replace('/login');
+    else if (s.user && onLogin) router.replace('/');
+  }, [ready, s.user, onLogin]);
+
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <>
+      <Stack screenOptions={{ headerTintColor: C.primaryDark, headerTitleStyle: { color: C.text, fontWeight: '700' }, contentStyle: { backgroundColor: C.bg }, headerBackTitle: '返回' }}>
+        <Stack.Screen name="login" options={{ headerShown: false }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="machine/[id]" options={{ title: '機台' }} />
+        <Stack.Screen name="report/[id]" options={{ title: '異常回報', presentation: 'modal' }} />
+      </Stack>
+      <Toast />
+    </>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <SafeAreaProvider>
+      <StoreProvider>
+        <StatusBar style="dark" />
+        <Gate />
+      </StoreProvider>
+    </SafeAreaProvider>
   );
 }

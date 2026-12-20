@@ -1,0 +1,107 @@
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Card, Chip, MachineIcon, StatusPill } from '@/components/ui';
+import { C, STATUS, STATUS_ORDER } from '@/constants/theme';
+import { FLOORS } from '@/lib/data';
+import { mmss } from '@/lib/format';
+import { machineHint } from '@/lib/hint';
+import { useStore } from '@/lib/store';
+import type { MachineStatus } from '@/lib/types';
+
+export default function Home() {
+  const { s, me, myReservation, myQueue, myWash } = useStore();
+  const [floor, setFloor] = useState(s.user?.floor ?? '7F');
+  const [filter, setFilter] = useState<'all' | MachineStatus>('all');
+  const list = s.machines.filter(m => m.floor === floor);
+  const shown = filter === 'all' ? list : list.filter(m => m.status === filter);
+  const free = list.filter(m => m.status === 'available' && !m.queue.length).length;
+  const open = (id: string) => router.push({ pathname: '/machine/[id]', params: { id } });
+
+  return (
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: C.bg }}>
+      <ScrollView contentContainerStyle={st.page}>
+        <Text style={st.title}>{floor} 洗衣間</Text>
+        <View style={st.floors}>
+          {FLOORS.map(f => <Chip key={f} label={f} active={f === floor} onPress={() => setFloor(f)} />)}
+        </View>
+
+        <View style={[st.banner, { backgroundColor: free ? C.primarySoft : '#EEF0F2' }]}>
+          <MachineIcon size={24} color={free ? C.primaryDark : C.sub} />
+          <Text style={st.bannerText}>可用 <Text style={{ color: free ? C.primaryDark : C.sub, fontSize: 24 }}>{free}</Text> 台</Text>
+          <Text style={st.bannerSub}>／共 {list.length} 台</Text>
+        </View>
+
+        {myWash && (
+          <Pressable onPress={() => router.push('/my-wash')}>
+            <Card style={[st.mine, { borderColor: STATUS[myWash.status].color }]}>
+              <Ionicons name="water" size={20} color={STATUS[myWash.status].color} />
+              <Text style={st.mineText}>{myWash.id}・{machineHint(myWash, s.vnow, me)}</Text>
+              <Ionicons name="chevron-forward" size={18} color={C.sub} />
+            </Card>
+          </Pressable>
+        )}
+        {myReservation && (
+          <Pressable onPress={() => open(myReservation.id)}>
+            <Card style={[st.mine, { borderColor: C.purple }]}>
+              <Ionicons name="time" size={20} color={C.purple} />
+              <Text style={st.mineText}>{myReservation.id} 為你保留 {mmss((myReservation.holdUntil ?? 0) - s.vnow)}</Text>
+              <Ionicons name="chevron-forward" size={18} color={C.sub} />
+            </Card>
+          </Pressable>
+        )}
+        {myQueue && (
+          <Pressable onPress={() => open(myQueue.machine.id)}>
+            <Card style={[st.mine, { borderColor: C.purple }]}>
+              <Ionicons name="people" size={20} color={C.purple} />
+              <Text style={st.mineText}>{myQueue.machine.id} 候位第 {myQueue.position} 位</Text>
+              <Ionicons name="chevron-forward" size={18} color={C.sub} />
+            </Card>
+          </Pressable>
+        )}
+
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 2 }}>
+          <Chip label="全部" active={filter === 'all'} onPress={() => setFilter('all')} />
+          {STATUS_ORDER.map(k => (
+            <Chip key={k} label={STATUS[k].label + ' ' + list.filter(m => m.status === k).length} active={filter === k} color={STATUS[k].color} onPress={() => setFilter(k)} />
+          ))}
+        </ScrollView>
+
+        <Card style={{ padding: 0, overflow: 'hidden' }}>
+          {shown.length === 0 && <Text style={{ padding: 20, color: C.sub, textAlign: 'center' }}>這層沒有「{filter === 'all' ? '' : STATUS[filter].label}」的機台</Text>}
+          {shown.map((m, i) => (
+            <Pressable key={m.id} onPress={() => open(m.id)} style={({ pressed }) => [st.row, i > 0 && st.rowLine, pressed && { backgroundColor: '#F6F8F7' }]}>
+              <View style={[st.light, { backgroundColor: STATUS[m.status].color }]} />
+              <MachineIcon size={24} />
+              <Text style={st.id}>{m.id}</Text>
+              <StatusPill status={m.status} small />
+              <Text style={st.hint} numberOfLines={1}>{machineHint(m, s.vnow, me)}</Text>
+              <Ionicons name="chevron-forward" size={18} color="#A3ACB8" />
+            </Pressable>
+          ))}
+        </Card>
+        <Text style={st.foot}>左邊的色條跟機台上方的狀態燈同色，遠遠就看得出哪台能用。</Text>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const st = StyleSheet.create({
+  page: { padding: 16, gap: 12, paddingBottom: 40 },
+  title: { fontSize: 26, fontWeight: '800', color: C.text, textAlign: 'center', marginTop: 4 },
+  floors: { flexDirection: 'row', gap: 8, justifyContent: 'center' },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 14, padding: 12, justifyContent: 'center' },
+  bannerText: { fontSize: 18, fontWeight: '800', color: C.text },
+  bannerSub: { fontSize: 14, color: C.sub },
+  mine: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, borderWidth: 1.5 },
+  mineText: { flex: 1, fontSize: 15, fontWeight: '700', color: C.text },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 13, paddingRight: 14, paddingLeft: 0 },
+  rowLine: { borderTopWidth: 1, borderTopColor: C.line },
+  light: { width: 5, alignSelf: 'stretch', borderTopRightRadius: 3, borderBottomRightRadius: 3, marginRight: 4 },
+  id: { fontSize: 16, fontWeight: '800', color: C.text, width: 52 },
+  hint: { flex: 1, textAlign: 'right', color: C.sub, fontSize: 13 },
+  foot: { color: C.sub, fontSize: 12, textAlign: 'center' },
+});

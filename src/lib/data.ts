@@ -1,0 +1,80 @@
+import type { FaultCase, Machine, Program, WashRecord } from './types';
+
+export const PROGRAMS: Program[] = [
+  { key: 'standard', name: '標準洗程', minutes: 40 },
+  { key: 'quick', name: '快洗', minutes: 25 },
+  { key: 'heavy', name: '強力洗', minutes: 55 },
+  { key: 'bedding', name: '被單棉被', minutes: 60 },
+];
+export const programOf = (key?: string) => PROGRAMS.find(p => p.key === key) ?? PROGRAMS[0];
+
+export const FLOORS = ['5F', '6F', '7F', '8F'];
+export const MIN = 60_000;
+export const HOLD_MS = 5 * MIN; // 預約保留 5 分鐘
+export const RESERVE_COOLDOWN_MS = 15 * MIN; // 15 分鐘內只能預約一次
+export const QUEUE_MAX = 3; // 一次最多排 3 人
+export const PICKUP_LIMIT_MS = 15 * MIN; // 超過 15 分鐘未取衣記違規
+export const BAN_AFTER = 3;
+export const BAN_MS = 30 * 24 * 60 * MIN;
+
+const others = ['111550001', '111550002', '112550003', '112550004', '113550005', '113550006'];
+export const randomOther = () => others[Math.floor(Math.random() * others.length)];
+
+/** 展示用的機台初始狀態（7F 跟概念圖一樣：一台一種狀態） */
+export function seedMachines(now: number): Machine[] {
+  const list: Machine[] = [];
+  const layout: Record<string, Machine['status'][]> = {
+    '5F': ['available', 'washing', 'washing', 'available', 'pickup', 'available'],
+    '6F': ['washing', 'washing', 'pickup', 'reserved', 'available', 'offline'],
+    '7F': ['available', 'confirming', 'washing', 'pickup', 'reserved', 'fault', 'offline'],
+    '8F': ['available', 'available', 'washing', 'fault', 'available'],
+  };
+  for (const floor of FLOORS) {
+    layout[floor].forEach((status, i) => {
+      const id = floor + '-' + String(i + 1).padStart(2, '0');
+      const m: Machine = { id, floor, status, queue: [] };
+      const mins = 8 + ((i * 7 + floor.charCodeAt(0)) % 30);
+      if (status === 'washing') {
+        m.owner = randomOther();
+        m.program = 'standard';
+        m.startedAt = now - (40 - mins) * MIN;
+        m.endsAt = now + mins * MIN;
+      } else if (status === 'confirming') {
+        m.owner = randomOther();
+        m.nextAt = now + MIN;
+      } else if (status === 'pickup') {
+        m.owner = randomOther();
+        m.program = 'standard';
+        m.doneAt = now - 3 * MIN;
+        m.nextAt = now + mins * MIN;
+      } else if (status === 'reserved') {
+        m.reservedBy = randomOther();
+        m.holdUntil = now + 4 * MIN + 32_000;
+        m.queue = [randomOther()];
+        m.nextAt = now + 3 * MIN;
+      } else if (status === 'fault') {
+        m.faultType = '投幣失敗';
+      }
+      list.push(m);
+    });
+  }
+  return list;
+}
+
+export function seedHistory(now: number): WashRecord[] {
+  const day = 24 * 60 * MIN;
+  return [
+    { id: 'h1', machineId: '7F-03', program: 'standard', startedAt: now - 4 * day, endedAt: now - 4 * day + 40 * MIN, pickedAt: now - 4 * day + 44 * MIN, result: '已完成' },
+    { id: 'h2', machineId: '7F-01', program: 'standard', startedAt: now - 6 * day, endedAt: now - 6 * day + 40 * MIN, pickedAt: now - 6 * day + 41 * MIN, result: '已完成' },
+    { id: 'h3', machineId: '7F-04', program: 'quick', startedAt: now - 11 * day, endedAt: now - 11 * day + 25 * MIN, pickedAt: now - 11 * day + 47 * MIN, result: '逾時取衣' },
+    { id: 'h4', machineId: '5F-02', program: 'bedding', startedAt: now - 23 * day, endedAt: now - 23 * day + 60 * MIN, pickedAt: now - 23 * day + 66 * MIN, result: '已完成' },
+    { id: 'h5', machineId: '7F-06', program: 'standard', startedAt: now - 38 * day, endedAt: now - 38 * day + 12 * MIN, result: '異常中止' },
+  ];
+}
+
+export function seedCases(now: number): FaultCase[] {
+  const day = 24 * 60 * MIN;
+  return [
+    { id: 'c1', machineId: '7F-06', type: '投幣失敗', desc: '投入硬幣後，機台仍無法啟動。', at: now - 38 * day, source: 'app', status: '已修復' },
+  ];
+}

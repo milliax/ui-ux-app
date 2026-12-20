@@ -1,65 +1,29 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
- */
+import type { MachineStatus } from '@/lib/types';
 
-import '@/global.css';
+export const C = {
+  bg: '#F4F7F5',
+  card: '#FFFFFF',
+  text: '#13294B',
+  sub: '#5E6B7A',
+  line: '#E3E8E6',
+  primary: '#1A9E77',
+  primaryDark: '#127A5B',
+  primarySoft: '#E3F4EC',
+  danger: '#D93B3B',
+  dangerSoft: '#FDECEC',
+  warnSoft: '#FFF6DD',
+  purple: '#7B4FE0',
+  purpleSoft: '#F0EAFD',
+};
 
-import { Platform } from 'react-native';
+export const STATUS: Record<MachineStatus, { label: string; color: string; soft: string }> = {
+  available: { label: '可使用', color: '#1F9D55', soft: '#E3F5EA' },
+  confirming: { label: '啟動確認', color: '#C88A00', soft: '#FFF3D1' },
+  washing: { label: '洗衣中', color: '#2F7BE5', soft: '#E4EFFD' },
+  pickup: { label: '待收衣', color: '#E8742B', soft: '#FDECDF' },
+  reserved: { label: '已預約', color: '#7B4FE0', soft: '#EFE8FD' },
+  fault: { label: '故障', color: '#D93B3B', soft: '#FDE6E6' },
+  offline: { label: '連線中斷', color: '#7D8796', soft: '#ECEFF3' },
+};
 
-export const Colors = {
-  light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
-  },
-  dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
-  },
-} as const;
-
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
-
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
-  },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: 'var(--font-display)',
-    serif: 'var(--font-serif)',
-    rounded: 'var(--font-rounded)',
-    mono: 'var(--font-mono)',
-  },
-});
-
-export const Spacing = {
-  half: 2,
-  one: 4,
-  two: 8,
-  three: 16,
-  four: 24,
-  five: 32,
-  six: 64,
-} as const;
-
-export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
-export const MaxContentWidth = 800;
+export const STATUS_ORDER: MachineStatus[] = ['available', 'confirming', 'washing', 'pickup', 'reserved', 'fault', 'offline'];

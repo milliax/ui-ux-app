@@ -1,56 +1,45 @@
-# Welcome to your Expo app 👋
+# DormLaundry 宿舍洗衣（Expo iOS App）
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+UI/UX 課程作業的概念 App，依「APP.docx」需求和兩張概念圖做的。**目前是展示版**：沒有後端，機台狀態、其他住宿生都是 App 內模擬。
 
-## Get started
+## 跑起來
 
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```sh
+npm install
+npx expo start          # iPhone 裝 Expo Go，掃 QR code
+npx expo start --tunnel # 手機跟電腦不在同一個網路時
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+要裝成真的 iOS App（TestFlight）：`npx eas-cli build -p ios`，需要 Apple Developer 帳號。
 
-### Other setup steps
+## 畫面
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+| 檔案 | 畫面 |
+| --- | --- |
+| `src/app/login.tsx` | 01 登入與住宿驗證（交大單一入口，展示版：任意 9 位學號；開頭 0 模擬沒有住宿資格） |
+| `src/app/(tabs)/index.tsx` | 02 機台總覽：樓層切換、可用台數、7 種狀態篩選，左側色條＝機台狀態燈 |
+| `src/app/machine/[id].tsx` | 機台詳情：預約／候位、感應學生證、選洗程啟動、取衣解鎖 |
+| `src/app/(tabs)/my-wash.tsx` | 03 我的洗衣：剩餘時間、總洗程、預計完成時間、三段通知開關 |
+| `src/app/report/[id].tsx` | 05 異常回報：類型＋必填文字描述（至少 5 字），也可模擬按機台上的異常按鈕 |
+| `src/app/(tabs)/records.tsx` | 06 洗衣紀錄、異常案件、違規紀錄（可依日期範圍、機台搜尋） |
+| `src/app/(tabs)/account.tsx` | 帳戶、使用規則、展示模式 |
 
-## Learn more
+## 規則（`src/lib/store.tsx`、`src/lib/data.ts`）
 
-To learn more about developing your project with Expo, look at the following resources:
+- 7 種狀態：可使用、啟動確認、洗衣中、待收衣、已預約、故障、連線中斷。
+- 預約：可使用的機台保留 5 分鐘，可取消；15 分鐘內只能預約 1 次；已預約的機台只有預約者的學生證能啟動。
+- 虛擬候位：機台使用中時可以排隊，每台最多 3 人；空出來輪到你時保留 5 分鐘。
+- 洗完轉「待收衣」，要感應本人學生證解鎖取衣，機台才釋出。
+- 通知：完成前 5 分鐘、完成時、完成後 5 分鐘（本機通知，Expo Go 可用）。
+- 超過 15 分鐘未取衣記違規 1 次，累計 3 次禁止洗衣 1 個月。
+- 實體的學生證感應、機台異常按鈕，在 App 裡用虛線框的「展示用」按鈕模擬。
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## 展示技巧
 
-## Join the community
+帳戶 › 展示模式 › **時間加速**：1 秒＝1 分鐘。開啟後啟動「快洗」，約 25 秒洗完、再 15 秒就會記違規，方便現場示範。
 
-Join our community of developers creating universal apps.
+## 之後要接真的系統
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- 登入改成交大單一入口 OAuth（id.nycu.edu.tw），後端再向住宿系統查床位。
+- 機台狀態、預約、候位要放後端（多人同時搶同一台時要由伺服器決定），App 用 WebSocket／推播更新。
+- 通知改成遠端推播（APNs），不然 App 被關掉時時間會不準。
