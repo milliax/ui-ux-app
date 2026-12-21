@@ -28,7 +28,7 @@ function Gate() {
         <Stack.Screen name="login" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="machine/[id]" options={{ title: '機台' }} />
-        <Stack.Screen name="report/[id]" options={{ title: '異常回報', presentation: 'modal' }} />
+        <Stack.Screen name="report/[id]" options={{ title: '異常回報' }} />
       </Stack>
       <Toast />
     </>

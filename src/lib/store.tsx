@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import {
-  BAN_AFTER, BAN_MS, HOLD_MS, MIN, PICKUP_LIMIT_MS, QUEUE_MAX, RESERVE_COOLDOWN_MS,
+  BAN_AFTER, DORM, HOLD_MS, MIN, NAG_MS, PICKUP_LIMIT_MS, QUEUE_MAX, RESERVE_COOLDOWN_MS,
   programOf, randomOther, seedCases, seedHistory, seedMachines,
 } from './data';
 import { cancelWashNotifications, scheduleWashNotifications } from './notify';
@@ -17,7 +17,8 @@ export type State = {
   history: WashRecord[];
   cases: FaultCase[];
   violations: Violation[];
-  bannedUntil: number | null;
+  /** 累計違規 3 次：下次洗衣費用加倍 */
+  doubleNext: boolean;
   lastReserveAt: number | null;
   prefs: NotifyPrefs;
   toast: { id: number; text: string } | null;
@@ -35,7 +36,7 @@ function initial(): State {
     user: null, vnow: now, realAt: now, speed: 1,
     machines: seedMachines(now), history: seedHistory(now), cases: seedCases(now),
     violations: [{ id: 'v0', machineId: '7F-04', at: now - 11 * 24 * 60 * MIN, consumed: false }],
-    bannedUntil: null, lastReserveAt: null,
+    doubleNext: false, lastReserveAt: null,
     prefs: { before5: true, done: true, after5: true },
     toast: null,
   };
@@ -57,7 +58,7 @@ function release(m: Machine, now: number): Machine {
 /** 推進時間：洗完轉待收衣、保留到期、違規判定、模擬其他人使用 */
 function advance(s: State, now: number): State {
   const me = s.user?.studentId;
-  let { violations, bannedUntil, history, toast } = s;
+  let { violations, doubleNext, history, toast } = s;
   const say = (text: string) => { toast = { id: (toast?.id ?? 0) + 1, text }; };
   const machines = s.machines.map(m0 => {
     let m = m0;
@@ -66,16 +67,19 @@ function advance(s: State, now: number): State {
       if (m.owner === me) say(m.id + ' 洗好了，請在 15 分鐘內感應學生證取衣');
     }
     if (m.status === 'pickup' && m.owner === me && me && m.doneAt && !m.violated && now >= m.doneAt + PICKUP_LIMIT_MS) {
-      m = { ...m, violated: true };
+      m = { ...m, violated: true, nagAt: now + NAG_MS };
       violations = [...violations, { id: 'v' + now, machineId: m.id, at: now, consumed: false }];
       const active = violations.filter(v => !v.consumed);
       if (active.length >= BAN_AFTER) {
-        bannedUntil = now + BAN_MS;
+        doubleNext = true;
         violations = violations.map(v => ({ ...v, consumed: true }));
-        say('累計違規 3 次，禁止洗衣 1 個月');
+        say('累計違規 3 次，下次洗衣費用加倍；機台已顯示你的學號');
       } else {
-        say(m.id + ' 超過 15 分鐘未取衣，記違規 1 次（' + active.length + '/3）');
+        say(m.id + ' 超過 15 分鐘未取衣，記違規 1 次（' + active.length + '/3），機台已顯示你的學號');
       }
+    } else if (m.status === 'pickup' && m.owner === me && m.violated && m.nagAt && now >= m.nagAt) {
+      m = { ...m, nagAt: now + NAG_MS };
+      say(m.id + ' 還沒取衣！你的學號正顯示在機台上，請盡快取衣');
     }
     if (m.status === 'reserved' && m.holdUntil && now >= m.holdUntil) {
       if (m.reservedBy === me) say(m.id + ' 保留時間到了，預約已取消');
@@ -96,8 +100,7 @@ function advance(s: State, now: number): State {
     }
     return m;
   });
-  if (bannedUntil && now >= bannedUntil) bannedUntil = null;
-  return { ...s, machines, violations, bannedUntil, history, toast, vnow: now };
+  return { ...s, machines, violations, doubleNext, history, toast, vnow: now };
 }
 
 type Ctx = {
@@ -133,7 +136,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     AsyncStorage.getItem(KEY).then(raw => {
       if (raw) {
         try {
-          const saved = JSON.parse(raw) as State;
+          const saved = JSON.parse(raw) as State & { bannedUntil?: number | null };
+          // 舊版資料：禁止洗衣改成下次加倍、宿舍改十三舍
+          saved.doubleNext = !!saved.doubleNext || !!(saved.bannedUntil && saved.bannedUntil > saved.vnow);
+          delete saved.bannedUntil;
+          if (saved.user) saved.user = { ...saved.user, dorm: DORM };
           const real = Date.now();
           const caught = advance({ ...saved, toast: null }, saved.vnow + (real - saved.realAt) * saved.speed);
           set({ ...caught, realAt: real });
@@ -164,7 +171,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     set({ ...cur, ...extra, machines: cur.machines.map(m => (m.id === id ? fn(m) : m)) });
   };
   const find = (id: string) => ref.current.machines.find(m => m.id === id);
-  const banned = () => { const b = ref.current.bannedUntil; return b && b > ref.current.vnow ? b : null; };
 
   const value: Ctx = {
     s, ready, me,
@@ -181,7 +187,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const cur = ref.current;
       const m = find(id);
       if (!m || !me) return fail('找不到機台');
-      if (banned()) return fail('你目前被禁止洗衣，無法預約');
       if (cur.machines.some(x => (x.status === 'reserved' && x.reservedBy === me) || x.queue.includes(me)))
         return fail('你已經有一個預約或候位了，取消後才能再預約');
       if (cur.lastReserveAt && cur.vnow - cur.lastReserveAt < RESERVE_COOLDOWN_MS)
@@ -211,12 +216,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (m.status === 'pickup') {
         if (m.owner !== me) return fail('學生證不符，只有洗衣的人能解鎖取衣');
         const late = !!m.violated;
-        const rec: WashRecord = { id: 'h' + cur.vnow, machineId: m.id, program: m.program ?? 'standard', startedAt: m.startedAt ?? cur.vnow, endedAt: m.doneAt ?? cur.vnow, pickedAt: cur.vnow, result: late ? '逾時取衣' : '已完成' };
+        const rec: WashRecord = { id: 'h' + cur.vnow, machineId: m.id, program: m.program ?? 'standard', startedAt: m.startedAt ?? cur.vnow, endedAt: m.doneAt ?? cur.vnow, pickedAt: cur.vnow, paid: m.paid, result: late ? '逾時取衣' : '已完成' };
         cancelWashNotifications();
         update(id, x => release(x, cur.vnow), { history: [rec, ...cur.history] });
         return ok;
       }
-      if (banned()) return fail('你目前被禁止洗衣，學生證無法啟動機台');
       if (cur.machines.some(x => x.owner === me && ['confirming', 'washing', 'pickup'].includes(x.status) && x.id !== id))
         return fail('你已經有一台在使用中');
       if (m.status === 'reserved') {
@@ -239,7 +243,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (!m || m.status !== 'confirming' || m.owner !== me) return fail('請先感應學生證');
       const p = programOf(programKey);
       const endsAt = cur.vnow + p.minutes * MIN;
-      update(id, x => ({ ...x, status: 'washing', program: p.key, startedAt: cur.vnow, endsAt, violated: false }));
+      const paid = p.price * (cur.doubleNext ? 2 : 1);
+      update(id, x => ({ ...x, status: 'washing', program: p.key, startedAt: cur.vnow, endsAt, violated: false, nagAt: undefined, paid }), { doubleNext: false });
       scheduleWashNotifications(id, endsAt, cur.vnow, cur.speed, cur.prefs);
       return ok;
     },

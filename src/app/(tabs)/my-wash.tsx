@@ -6,14 +6,13 @@ import { ProgressRing } from '@/components/progress-ring';
 import { Button, Card, MachineIcon, Note, StatusPill } from '@/components/ui';
 import { C, STATUS } from '@/constants/theme';
 import { PICKUP_LIMIT_MS, programOf } from '@/lib/data';
-import { hhmm, minsLeft, mmss, ymd } from '@/lib/format';
+import { hhmm, minsLeft, mmss } from '@/lib/format';
 import { useStore } from '@/lib/store';
 import type { NotifyPrefs } from '@/lib/types';
 
 export default function MyWash() {
   const { s, myWash: m, myReservation, myQueue, setPrefs, tapCard } = useStore();
   const now = s.vnow;
-  const banned = s.bannedUntil && s.bannedUntil > now;
   const prefRows: { key: keyof NotifyPrefs; label: string }[] = [
     { key: 'before5', label: '完成前 5 分鐘' },
     { key: 'done', label: '洗衣完成時' },
@@ -22,7 +21,7 @@ export default function MyWash() {
 
   return (
     <ScrollView contentContainerStyle={st.page}>
-      {banned && <Note icon="ban" text={'累計違規 3 次，禁止洗衣到 ' + ymd(s.bannedUntil!)} color={C.danger} bg={C.dangerSoft} />}
+      {s.doubleNext && <Note icon="cash-outline" text="累計違規 3 次，下次洗衣費用加倍" color={C.danger} bg={C.dangerSoft} />}
 
       {!m && (
         <Card style={{ alignItems: 'center', gap: 10, paddingVertical: 30 }}>
@@ -68,6 +67,7 @@ export default function MyWash() {
               <View style={{ gap: 12, alignItems: 'center' }}>
                 <ProgressRing progress={left / PICKUP_LIMIT_MS} label={m.violated ? '已超過取衣時間' : '取衣剩餘'} value={m.violated ? '逾時' : mmss(left)} color={m.violated ? C.danger : STATUS.pickup.color} />
                 <Text style={st.sub}>{hhmm(m.doneAt ?? now)} 洗好了，到機台感應學生證解鎖門鎖取衣。</Text>
+                {m.violated && <Note icon="alert-circle" text={'已逾時：機台正顯示你的學號 ' + m.owner + '，每 3 分鐘會再提醒你一次。'} color={C.danger} bg={C.dangerSoft} />}
                 <Button title="感應學生證解鎖取衣（展示）" icon="lock-open-outline" onPress={() => tapCard(m.id)} style={{ alignSelf: 'stretch' }} />
               </View>
             );
@@ -85,7 +85,7 @@ export default function MyWash() {
           </View>
         ))}
       </Card>
-      <Note icon="information-circle-outline" text="超過 15 分鐘未取衣會記違規 1 次，累計 3 次禁止洗衣 1 個月。" color={C.primaryDark} bg={C.primarySoft} />
+      <Note icon="information-circle-outline" text="超過 15 分鐘未取衣記違規 1 次，機台會顯示學號並每 3 分鐘提醒；累計 3 次，下次洗衣費用加倍。" color={C.primaryDark} bg={C.primarySoft} />
     </ScrollView>
   );
 }

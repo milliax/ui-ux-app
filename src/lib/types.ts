@@ -1,7 +1,7 @@
 export type MachineStatus = 'available' | 'confirming' | 'washing' | 'pickup' | 'reserved' | 'fault' | 'offline';
 export type FaultType = '投幣失敗' | '機台不會動' | '其他問題';
 
-export type Program = { key: string; name: string; minutes: number };
+export type Program = { key: string; name: string; minutes: number; price: number };
 
 export type Machine = {
   id: string; // 7F-03
@@ -19,6 +19,10 @@ export type Machine = {
   /** 模擬其他使用者：在這個時間點做下一個動作 */
   nextAt?: number;
   violated?: boolean;
+  /** 逾時未取衣：下次提醒時間（每 3 分鐘一次） */
+  nagAt?: number;
+  /** 這次洗衣實付金額（違規加倍時是兩倍） */
+  paid?: number;
 };
 
 export type User = { studentId: string; name: string; dorm: string; floor: string };
@@ -30,6 +34,7 @@ export type WashRecord = {
   startedAt: number;
   endedAt: number;
   pickedAt?: number;
+  paid?: number;
   result: '已完成' | '逾時取衣' | '異常中止';
 };
 

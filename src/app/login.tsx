@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Note } from '@/components/ui';
 import { C } from '@/constants/theme';
+import { DORM } from '@/lib/data';
 import { useStore } from '@/lib/store';
 
 type Step = 'checking' | 'verified' | 'denied';
@@ -58,7 +59,7 @@ export default function Login() {
     }
   };
   const enter = () => {
-    login({ studentId: sid, name: email || sid, dorm: '竹軒', floor: '7F' });
+    login({ studentId: sid, name: email || sid, dorm: DORM, floor: '7F' });
     setOpen(false);
   };
 

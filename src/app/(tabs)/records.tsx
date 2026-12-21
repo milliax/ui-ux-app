@@ -26,7 +26,7 @@ export default function Records() {
   const washes = s.history.filter(h => h.startedAt >= since && match(h.machineId));
   const cases = s.cases.filter(c => c.at >= since && match(c.machineId));
   const active = s.violations.filter(v => !v.consumed);
-  const banned = s.bannedUntil && s.bannedUntil > s.vnow;
+  const banned = s.doubleNext;
 
   return (
     <ScrollView contentContainerStyle={st.page}>
@@ -53,7 +53,7 @@ export default function Records() {
               <MachineIcon size={26} />
               <View style={{ flex: 1 }}>
                 <Text style={st.date}>{mdw(h.startedAt)} {hhmm(h.startedAt)}</Text>
-                <Text style={st.meta}>{h.machineId}｜{programOf(h.program).name}{h.pickedAt ? '｜' + hhmm(h.pickedAt) + ' 取衣' : ''}</Text>
+                <Text style={st.meta}>{h.machineId}｜{programOf(h.program).name}{h.pickedAt ? '｜' + hhmm(h.pickedAt) + ' 取衣' : ''}{h.paid ? '｜NT$' + h.paid : ''}</Text>
               </View>
               <Tag text={h.result} {...RESULT_TAG[h.result]} />
             </View>
@@ -80,16 +80,16 @@ export default function Records() {
       <Card style={[st.vCard, banned ? { borderColor: C.danger } : null]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Ionicons name="warning" size={24} color={C.danger} />
-          <Text style={st.vTitle}>{banned ? '禁止洗衣中' : '違規紀錄 ' + active.length + ' / ' + BAN_AFTER}</Text>
+          <Text style={st.vTitle}>{banned ? '下次洗衣費用加倍' : '違規紀錄 ' + active.length + ' / ' + BAN_AFTER}</Text>
         </View>
         <Text style={st.vText}>
-          {banned ? '累計 3 次違規，禁止洗衣到 ' + ymd(s.bannedUntil!) + '。' : '洗完超過 15 分鐘未取衣，記錄違規 1 次。累計 3 次，禁止洗衣 1 個月。'}
+          {banned ? '累計 3 次違規，下一次洗衣要付兩倍費用，付完就恢復。' : '洗完超過 15 分鐘未取衣，記錄違規 1 次，機台會顯示學號並每 3 分鐘提醒。累計 3 次，下次洗衣費用加倍。'}
         </Text>
         <Pressable onPress={() => setShowV(v => !v)}>
           <Text style={st.link}>{showV ? '收起' : '查看詳細紀錄'} ›</Text>
         </Pressable>
         {showV && s.violations.map(v => (
-          <Text key={v.id} style={st.meta}>{ymd(v.at)} {hhmm(v.at)}・{v.machineId} 逾時未取衣{v.consumed ? '（已計入停權）' : ''}</Text>
+          <Text key={v.id} style={st.meta}>{ymd(v.at)} {hhmm(v.at)}・{v.machineId} 逾時未取衣{v.consumed ? '（已計入加倍）' : ''}</Text>
         ))}
       </Card>
     </ScrollView>

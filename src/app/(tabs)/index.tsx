@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Card, Chip, MachineIcon, StatusPill } from '@/components/ui';
 import { C, STATUS, STATUS_ORDER } from '@/constants/theme';
-import { FLOORS } from '@/lib/data';
+import { DORM, FLOORS } from '@/lib/data';
 import { mmss } from '@/lib/format';
 import { machineHint } from '@/lib/hint';
 import { useStore } from '@/lib/store';
@@ -18,15 +18,37 @@ export default function Home() {
   const [filter, setFilter] = useState<'all' | MachineStatus>('all');
   const list = s.machines.filter(m => m.floor === floor);
   const shown = filter === 'all' ? list : list.filter(m => m.status === filter);
-  const free = list.filter(m => m.status === 'available' && !m.queue.length).length;
+  const freeOf = (f: string) => s.machines.filter(m => m.floor === f && m.status === 'available' && !m.queue.length).length;
+  const free = freeOf(floor);
+  const myFloor = s.user?.floor ?? '7F';
   const open = (id: string) => router.push({ pathname: '/machine/[id]', params: { id } });
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: C.bg }}>
       <ScrollView contentContainerStyle={st.page}>
-        <Text style={st.title}>{floor} 洗衣間</Text>
+        <Text style={st.title}>{s.user?.dorm ?? DORM}洗衣間</Text>
+        {/* 跨樓層一覽：一次看到每層還有幾台可用，點一下切換 */}
         <View style={st.floors}>
-          {FLOORS.map(f => <Chip key={f} label={f} active={f === floor} onPress={() => setFloor(f)} />)}
+          {FLOORS.map(f => {
+            const n = freeOf(f);
+            const on = f === floor;
+            return (
+              <Pressable key={f} onPress={() => setFloor(f)} accessibilityRole="button" accessibilityState={{ selected: on }}
+                accessibilityLabel={f + ' 可用 ' + n + ' 台'} style={[st.floorBox, on && st.floorOn]}>
+                <Text style={[st.floorName, on && { color: C.primaryDark }]}>{f}</Text>
+                <View style={st.floorCount}>
+                  <View style={[st.floorDot, { backgroundColor: n ? STATUS.available.color : C.danger }]} />
+                  <Text style={st.floorN}>{n}台</Text>
+                </View>
+                <Text style={st.floorMine}>{f === myFloor ? '目前樓層' : ' '}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <View style={st.divider}>
+          <View style={st.divLine} />
+          <Text style={st.divText}>{floor} 洗衣間</Text>
+          <View style={st.divLine} />
         </View>
 
         <View style={[st.banner, { backgroundColor: free ? C.primarySoft : '#EEF0F2' }]}>
@@ -92,7 +114,17 @@ export default function Home() {
 const st = StyleSheet.create({
   page: { padding: 16, gap: 12, paddingBottom: 40 },
   title: { fontSize: 26, fontWeight: '800', color: C.text, textAlign: 'center', marginTop: 4 },
-  floors: { flexDirection: 'row', gap: 8, justifyContent: 'center' },
+  floors: { flexDirection: 'row', gap: 8 },
+  floorBox: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 10, borderRadius: 14, borderWidth: 1.5, borderColor: C.line, backgroundColor: '#fff' },
+  floorOn: { borderColor: C.primary, backgroundColor: C.primarySoft },
+  floorName: { fontSize: 15, fontWeight: '800', color: C.text },
+  floorCount: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  floorDot: { width: 9, height: 9, borderRadius: 5 },
+  floorN: { fontSize: 14, fontWeight: '700', color: C.text },
+  floorMine: { fontSize: 11, color: C.sub },
+  divider: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  divLine: { flex: 1, height: 1, backgroundColor: C.line },
+  divText: { fontSize: 14, fontWeight: '700', color: C.sub },
   banner: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 14, padding: 12, justifyContent: 'center' },
   bannerText: { fontSize: 18, fontWeight: '800', color: C.text },
   bannerSub: { fontSize: 14, color: C.sub },

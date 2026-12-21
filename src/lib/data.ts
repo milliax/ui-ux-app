@@ -1,10 +1,10 @@
 import type { FaultCase, Machine, Program, WashRecord } from './types';
 
 export const PROGRAMS: Program[] = [
-  { key: 'standard', name: '標準洗程', minutes: 40 },
-  { key: 'quick', name: '快洗', minutes: 25 },
-  { key: 'heavy', name: '強力洗', minutes: 55 },
-  { key: 'bedding', name: '被單棉被', minutes: 60 },
+  { key: 'standard', name: '標準洗程', minutes: 40, price: 20 },
+  { key: 'quick', name: '快洗', minutes: 25, price: 15 },
+  { key: 'heavy', name: '強力洗', minutes: 55, price: 25 },
+  { key: 'bedding', name: '被單棉被', minutes: 60, price: 30 },
 ];
 export const programOf = (key?: string) => PROGRAMS.find(p => p.key === key) ?? PROGRAMS[0];
 
@@ -14,8 +14,9 @@ export const HOLD_MS = 5 * MIN; // 預約保留 5 分鐘
 export const RESERVE_COOLDOWN_MS = 15 * MIN; // 15 分鐘內只能預約一次
 export const QUEUE_MAX = 3; // 一次最多排 3 人
 export const PICKUP_LIMIT_MS = 15 * MIN; // 超過 15 分鐘未取衣記違規
-export const BAN_AFTER = 3;
-export const BAN_MS = 30 * 24 * 60 * MIN;
+export const BAN_AFTER = 3; // 累計 3 次違規，下次洗衣費用加倍
+export const NAG_MS = 3 * MIN; // 逾時未取衣，每 3 分鐘提醒一次
+export const DORM = '十三舍';
 
 const others = ['111550001', '111550002', '112550003', '112550004', '113550005', '113550006'];
 export const randomOther = () => others[Math.floor(Math.random() * others.length)];
@@ -45,7 +46,9 @@ export function seedMachines(now: number): Machine[] {
       } else if (status === 'pickup') {
         m.owner = randomOther();
         m.program = 'standard';
-        m.doneAt = now - 3 * MIN;
+        // 7F-04 展示「逾時未取衣、顯示學號」
+        const overdue = id === '7F-04';
+        m.doneAt = now - (overdue ? 19 : 3) * MIN;
         m.nextAt = now + mins * MIN;
       } else if (status === 'reserved') {
         m.reservedBy = randomOther();

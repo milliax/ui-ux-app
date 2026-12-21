@@ -6,7 +6,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 
 import { Button, Card, MachineIcon, Note, SectionTitle, StatusPill } from '@/components/ui';
 import { C, STATUS } from '@/constants/theme';
-import { HOLD_MS, PROGRAMS, QUEUE_MAX, programOf } from '@/lib/data';
+import { HOLD_MS, PICKUP_LIMIT_MS, PROGRAMS, QUEUE_MAX, programOf } from '@/lib/data';
 import { hhmm, minsLeft, mmss } from '@/lib/format';
 import { useStore } from '@/lib/store';
 
@@ -46,7 +46,9 @@ export default function MachineScreen() {
         <View style={[st.screen, { backgroundColor: look.soft }]}>
           {m.status === 'available' && <Text style={st.screenText}>可以使用{queueN ? '（候位 ' + queueN + ' 人）' : ''}</Text>}
           {m.status === 'washing' && <Text style={st.screenText}>剩餘 {minsLeft((m.endsAt ?? now) - now)} 分鐘・預計 {hhmm(m.endsAt ?? now)} 完成</Text>}
-          {m.status === 'pickup' && <Text style={st.screenText}>待收衣・請感應本人學生證解鎖</Text>}
+          {m.status === 'pickup' && (now - (m.doneAt ?? now) > PICKUP_LIMIT_MS
+            ? <Text style={[st.screenText, { color: C.danger }]}>逾時未取衣・學號 {m.owner}（每 3 分鐘通知本人）</Text>
+            : <Text style={st.screenText}>待收衣・請感應本人學生證解鎖</Text>)}
           {m.status === 'confirming' && <Text style={st.screenText}>{m.owner === me ? '已感應學生證，選好洗程後按啟動' : '有人正在啟動這台'}</Text>}
           {m.status === 'reserved' && <Text style={st.screenText}>已預約・保留 {mmss((m.holdUntil ?? now) - now)}，僅預約者學生證可啟動</Text>}
           {m.status === 'fault' && <Text style={st.screenText}>故障：{m.faultType}・已通報管理員</Text>}
@@ -91,11 +93,12 @@ export default function MachineScreen() {
       {m.status === 'confirming' && m.owner === me && (
         <Card style={{ gap: 10 }}>
           <Text style={st.cardTitle}>選擇洗程</Text>
+          {s.doubleNext && <Note icon="cash-outline" text="累計違規 3 次，這次洗衣費用加倍" color={C.danger} bg={C.dangerSoft} />}
           {PROGRAMS.map(p => (
             <Pressable key={p.key} onPress={() => setProgram(p.key)} style={[st.prog, program === p.key && { borderColor: C.primary, backgroundColor: C.primarySoft }]}>
               <Ionicons name={program === p.key ? 'radio-button-on' : 'radio-button-off'} size={20} color={program === p.key ? C.primary : C.sub} />
               <Text style={st.progName}>{p.name}</Text>
-              <Text style={st.sub}>{p.minutes} 分鐘・{hhmm(now + p.minutes * 60000)} 完成</Text>
+              <Text style={st.sub}>{p.minutes} 分鐘・{hhmm(now + p.minutes * 60000)} 完成・<Text style={s.doubleNext ? { color: C.danger, fontWeight: '700' } : null}>NT${p.price * (s.doubleNext ? 2 : 1)}</Text></Text>
             </Pressable>
           ))}
           <Button title="啟動" icon="play" onPress={() => { const r = store.start(m.id, program); run(r); if (r.ok) router.push('/my-wash'); }} />
