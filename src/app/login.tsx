@@ -1,35 +1,64 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Note } from '@/components/ui';
 import { C } from '@/constants/theme';
 import { useStore } from '@/lib/store';
 
-type Step = 'form' | 'checking' | 'verified' | 'denied';
+type Step = 'checking' | 'verified' | 'denied';
+
+const NYCU_CLIENT_ID = 'NSuDNX1IgJW4sV9UdqFUmNplAmjpcslxtONUxBi8';
+const NYCU_REDIRECT_URI = 'https://laundry.nycu.site/oauth/callback/nycu';
+const NYCU_AUTHORIZE_URL = 'https://id.nycu.edu.tw/o/authorize/';
+const APP_REDIRECT = Linking.createURL('oauth/callback');
 
 /**
- * 交大單一入口登入（展示版）。
- * 正式版要改成 OAuth：id.nycu.edu.tw 授權 → 後端用 access token 查學號，再對住宿系統確認床位。
+ * 交大單一入口登入：真的走 id.nycu.edu.tw OAuth（scope=profile，只拿帳號/email）。
+ * 住宿床位查詢（住宿系統）NYCU OAuth 不提供，dorm/floor 仍是展示用假資料，待串接。
  */
 export default function Login() {
   const { login } = useStore();
   const [open, setOpen] = useState(false);
   const [sid, setSid] = useState('');
-  const [pw, setPw] = useState('');
-  const [step, setStep] = useState<Step>('form');
+  const [email, setEmail] = useState('');
+  const [step, setStep] = useState<Step>('checking');
   const [err, setErr] = useState('');
 
-  const submit = () => {
-    if (!/^\d{9}$/.test(sid)) return setErr('學號是 9 位數字');
-    if (pw.length < 4) return setErr('請輸入密碼');
+  const submit = async () => {
     setErr('');
     setStep('checking');
-    setTimeout(() => setStep(sid.startsWith('0') ? 'denied' : 'verified'), 1400);
+    setOpen(true);
+    const state = Math.random().toString(36).slice(2);
+    const authUrl = `${NYCU_AUTHORIZE_URL}?response_type=code&client_id=${NYCU_CLIENT_ID}&redirect_uri=${encodeURIComponent(NYCU_REDIRECT_URI)}&scope=profile&state=${state}`;
+    try {
+      const result = await WebBrowser.openAuthSessionAsync(authUrl, APP_REDIRECT);
+      if (result.type !== 'success' || !result.url) {
+        setOpen(false);
+        return;
+      }
+      const parsed = Linking.parse(result.url);
+      const gotSid = String(parsed.queryParams?.studentId ?? '');
+      const gotEmail = String(parsed.queryParams?.email ?? '');
+      const gotError = parsed.queryParams?.error;
+      if (gotError || !gotSid) {
+        setErr(gotError ? `登入失敗：${gotError}` : '登入失敗：沒有拿到帳號');
+        setStep('denied');
+        return;
+      }
+      setSid(gotSid);
+      setEmail(gotEmail);
+      setStep('verified');
+    } catch {
+      setErr('登入流程發生錯誤，請重試');
+      setStep('denied');
+    }
   };
   const enter = () => {
-    login({ studentId: sid, name: '王小明', dorm: '竹軒', floor: '7F' });
+    login({ studentId: sid, name: email || sid, dorm: '竹軒', floor: '7F' });
     setOpen(false);
   };
 
@@ -45,7 +74,7 @@ export default function Login() {
         <View style={s.bar} />
         <Text style={s.slogan}>讓洗衣時間更好安排</Text>
         <View style={{ height: 36 }} />
-        <Button title="交大單一入口登入" icon="log-in-outline" onPress={() => { setStep('form'); setOpen(true); }} style={{ alignSelf: 'stretch' }} />
+        <Button title="交大單一入口登入" icon="log-in-outline" onPress={submit} style={{ alignSelf: 'stretch' }} />
         <Text style={s.hint}>使用校園帳號驗證住宿資格</Text>
       </View>
 
@@ -56,37 +85,27 @@ export default function Login() {
               <Text style={s.sheetTitle}>國立陽明交通大學 單一入口</Text>
               <Pressable onPress={() => setOpen(false)} hitSlop={12}><Ionicons name="close" size={26} color={C.sub} /></Pressable>
             </View>
-            {step === 'form' && (
-              <View style={{ gap: 14 }}>
-                <Text style={s.label}>學號</Text>
-                <TextInput style={s.input} value={sid} onChangeText={setSid} keyboardType="number-pad" maxLength={9} placeholder="例如 112550123" autoFocus />
-                <Text style={s.label}>密碼</Text>
-                <TextInput style={s.input} value={pw} onChangeText={setPw} secureTextEntry placeholder="單一入口密碼" onSubmitEditing={submit} />
-                {!!err && <Text style={{ color: C.danger }}>{err}</Text>}
-                <Button title="登入並驗證住宿資格" onPress={submit} />
-                <Note text="展示版：任意 9 位學號都能登入；開頭是 0 會模擬「沒有住宿資格」。" />
-              </View>
-            )}
             {step === 'checking' && (
               <View style={s.center}>
-                <Button title="驗證中" loading onPress={() => {}} style={{ alignSelf: 'stretch' }} />
-                <Text style={s.hint}>正在向住宿服務組確認床位…</Text>
+                <Button title="登入中" loading onPress={() => {}} style={{ alignSelf: 'stretch' }} />
+                <Text style={s.hint}>請在開啟的瀏覽器完成交大單一入口登入…</Text>
               </View>
             )}
             {step === 'verified' && (
               <View style={s.center}>
                 <Ionicons name="checkmark-circle" size={72} color={C.primary} />
-                <Text style={s.okTitle}>住宿資格驗證成功</Text>
-                <Text style={s.okSub}>{sid}・竹軒 7 樓</Text>
+                <Text style={s.okTitle}>登入成功</Text>
+                <Text style={s.okSub}>{sid}{email ? `・${email}` : ''}</Text>
+                <Note text="住宿床位資料目前仍為展示用假資料，待串接住宿系統。" />
                 <Button title="開始使用" onPress={enter} style={{ alignSelf: 'stretch', marginTop: 24 }} />
               </View>
             )}
             {step === 'denied' && (
               <View style={s.center}>
                 <Ionicons name="close-circle" size={72} color={C.danger} />
-                <Text style={s.okTitle}>查不到住宿資料</Text>
-                <Text style={s.okSub}>這個帳號本學期沒有宿舍床位，無法使用宿舍洗衣機。</Text>
-                <Button title="換個帳號" kind="outline" onPress={() => { setStep('form'); setSid(''); setPw(''); }} style={{ alignSelf: 'stretch', marginTop: 24 }} />
+                <Text style={s.okTitle}>登入失敗</Text>
+                <Text style={s.okSub}>{err || '請重新嘗試交大單一入口登入。'}</Text>
+                <Button title="重新登入" kind="outline" onPress={submit} style={{ alignSelf: 'stretch', marginTop: 24 }} />
               </View>
             )}
           </ScrollView>
