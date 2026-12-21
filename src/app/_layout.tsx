@@ -24,7 +24,7 @@ function Gate() {
 
   return (
     <>
-      <Stack screenOptions={{ headerTintColor: C.primaryDark, headerTitleStyle: { color: C.text, fontWeight: '700' }, contentStyle: { backgroundColor: C.bg }, headerBackTitle: '返回' }}>
+      <Stack screenOptions={{ headerTintColor: C.primaryDark, headerTitleStyle: { color: C.text, fontWeight: '700' }, contentStyle: { backgroundColor: C.bg }, headerBackTitle: '返回', headerTransparent: false, headerStyle: { backgroundColor: C.bg } }}>
         <Stack.Screen name="login" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="machine/[id]" options={{ title: '機台' }} />
