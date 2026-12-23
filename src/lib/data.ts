@@ -21,20 +21,27 @@ export const DORM = '十三舍';
 const others = ['111550001', '111550002', '112550003', '112550004', '113550005', '113550006'];
 export const randomOther = () => others[Math.floor(Math.random() * others.length)];
 
-/** 展示用的機台初始狀態（7F 跟概念圖一樣：一台一種狀態） */
+/** 每層兩間洗衣間，在左右兩端樓梯的對面，各 2 台（7F 已現場確認；其他樓層先比照） */
+export const ROOMS = [
+  { key: 'left', name: '左側洗衣間', near: '左側樓梯對面', nums: [1, 2] },
+  { key: 'right', name: '右側洗衣間', near: '右側樓梯對面', nums: [3, 4] },
+] as const;
+export const roomOf = (id: string) => ROOMS.find(r => (r.nums as readonly number[]).includes(Number(id.slice(-2)))) ?? ROOMS[0];
+
+/** 展示用的機台初始狀態 */
 export function seedMachines(now: number): Machine[] {
   const list: Machine[] = [];
   const layout: Record<string, Machine['status'][]> = {
-    '5F': ['available', 'washing', 'washing', 'available', 'pickup', 'available'],
-    '6F': ['washing', 'washing', 'pickup', 'reserved', 'available', 'offline'],
-    '7F': ['available', 'confirming', 'washing', 'pickup', 'reserved', 'fault', 'offline'],
-    '8F': ['available', 'available', 'washing', 'fault', 'available'],
+    '5F': ['available', 'washing', 'pickup', 'available'],
+    '6F': ['washing', 'pickup', 'reserved', 'available'],
+    '7F': ['washing', 'available', 'fault', 'available'],
+    '8F': ['available', 'confirming', 'washing', 'offline'],
   };
   for (const floor of FLOORS) {
     layout[floor].forEach((status, i) => {
       const id = floor + '-' + String(i + 1).padStart(2, '0');
       const m: Machine = { id, floor, status, queue: [] };
-      const mins = 8 + ((i * 7 + floor.charCodeAt(0)) % 30);
+      const mins = id === '7F-01' ? 22 : 8 + ((i * 7 + floor.charCodeAt(0)) % 30);
       if (status === 'washing') {
         m.owner = randomOther();
         m.program = 'standard';
@@ -46,8 +53,8 @@ export function seedMachines(now: number): Machine[] {
       } else if (status === 'pickup') {
         m.owner = randomOther();
         m.program = 'standard';
-        // 7F-04 展示「逾時未取衣、顯示學號」
-        const overdue = id === '7F-04';
+        // 6F-02 展示「逾時未取衣、顯示學號」
+        const overdue = id === '6F-02';
         m.doneAt = now - (overdue ? 19 : 3) * MIN;
         m.nextAt = now + mins * MIN;
       } else if (status === 'reserved') {
@@ -71,13 +78,13 @@ export function seedHistory(now: number): WashRecord[] {
     { id: 'h2', machineId: '7F-01', program: 'standard', startedAt: now - 6 * day, endedAt: now - 6 * day + 40 * MIN, pickedAt: now - 6 * day + 41 * MIN, result: '已完成' },
     { id: 'h3', machineId: '7F-04', program: 'quick', startedAt: now - 11 * day, endedAt: now - 11 * day + 25 * MIN, pickedAt: now - 11 * day + 47 * MIN, result: '逾時取衣' },
     { id: 'h4', machineId: '5F-02', program: 'bedding', startedAt: now - 23 * day, endedAt: now - 23 * day + 60 * MIN, pickedAt: now - 23 * day + 66 * MIN, result: '已完成' },
-    { id: 'h5', machineId: '7F-06', program: 'standard', startedAt: now - 38 * day, endedAt: now - 38 * day + 12 * MIN, result: '異常中止' },
+    { id: 'h5', machineId: '7F-03', program: 'standard', startedAt: now - 38 * day, endedAt: now - 38 * day + 12 * MIN, result: '異常中止' },
   ];
 }
 
 export function seedCases(now: number): FaultCase[] {
   const day = 24 * 60 * MIN;
   return [
-    { id: 'c1', machineId: '7F-06', type: '投幣失敗', desc: '投入硬幣後，機台仍無法啟動。', at: now - 38 * day, source: 'app', status: '已修復' },
+    { id: 'c1', machineId: '7F-03', type: '投幣失敗', desc: '投入硬幣後，機台仍無法啟動。', at: now - 38 * day, source: 'app', status: '已修復' },
   ];
 }

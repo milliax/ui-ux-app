@@ -6,7 +6,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 
 import { Button, Card, MachineIcon, Note, SectionTitle, StatusPill } from '@/components/ui';
 import { C, STATUS } from '@/constants/theme';
-import { HOLD_MS, PICKUP_LIMIT_MS, PROGRAMS, QUEUE_MAX, programOf } from '@/lib/data';
+import { HOLD_MS, PICKUP_LIMIT_MS, PROGRAMS, QUEUE_MAX, programOf, roomOf } from '@/lib/data';
 import { hhmm, minsLeft, mmss } from '@/lib/format';
 import { useStore } from '@/lib/store';
 
@@ -40,6 +40,7 @@ export default function MachineScreen() {
           <MachineIcon size={44} />
           <View style={{ flex: 1, gap: 6 }}>
             <Text style={st.big}>{m.id}</Text>
+            <Text style={st.sub}>{m.floor} {roomOf(m.id).name}・{roomOf(m.id).near}</Text>
             <StatusPill status={m.status} />
           </View>
         </View>

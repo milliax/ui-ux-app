@@ -141,6 +141,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           saved.doubleNext = !!saved.doubleNext || !!(saved.bannedUntil && saved.bannedUntil > saved.vnow);
           delete saved.bannedUntil;
           if (saved.user) saved.user = { ...saved.user, dorm: DORM };
+          // 舊版每層 5–7 台，改成跟現場一樣每層 4 台：機台重設，自己的紀錄留著
+          const fresh = seedMachines(saved.vnow);
+          if (saved.machines.map(m => m.id).join() !== fresh.map(m => m.id).join()) {
+            saved.machines = fresh;
+            const ids = new Set(fresh.map(m => m.id));
+            const fix = <T extends { machineId: string }>(x: T): T => (ids.has(x.machineId) ? x : { ...x, machineId: x.machineId.slice(0, 2) + '-03' });
+            saved.history = saved.history.map(fix);
+            saved.cases = saved.cases.map(fix);
+            saved.violations = saved.violations.map(fix);
+          }
           const real = Date.now();
           const caught = advance({ ...saved, toast: null }, saved.vnow + (real - saved.realAt) * saved.speed);
           set({ ...caught, realAt: real });

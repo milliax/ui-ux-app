@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Card, Chip, MachineIcon, StatusPill } from '@/components/ui';
 import { C, STATUS, STATUS_ORDER } from '@/constants/theme';
-import { DORM, FLOORS } from '@/lib/data';
+import { DORM, FLOORS, ROOMS, roomOf } from '@/lib/data';
 import { mmss } from '@/lib/format';
 import { machineHint } from '@/lib/hint';
 import { useStore } from '@/lib/store';
@@ -92,19 +92,36 @@ export default function Home() {
           ))}
         </ScrollView>
 
-        <Card style={{ padding: 0, overflow: 'hidden' }}>
-          {shown.length === 0 && <Text style={{ padding: 20, color: C.sub, textAlign: 'center' }}>這層沒有「{filter === 'all' ? '' : STATUS[filter].label}」的機台</Text>}
-          {shown.map((m, i) => (
-            <Pressable key={m.id} onPress={() => open(m.id)} style={({ pressed }) => [st.row, i > 0 && st.rowLine, pressed && { backgroundColor: '#F6F8F7' }]}>
-              <View style={[st.light, { backgroundColor: STATUS[m.status].color }]} />
-              <MachineIcon size={24} />
-              <Text style={st.id}>{m.id}</Text>
-              <StatusPill status={m.status} small />
-              <Text style={st.hint} numberOfLines={1}>{machineHint(m, s.vnow, me)}</Text>
-              <Ionicons name="chevron-forward" size={18} color="#A3ACB8" />
-            </Pressable>
-          ))}
-        </Card>
+        {shown.length === 0 && (
+          <Card><Text style={{ color: C.sub, textAlign: 'center' }}>這層沒有「{filter === 'all' ? '' : STATUS[filter].label}」的機台</Text></Card>
+        )}
+        {/* 左右兩端各一間洗衣間，分開列才知道要往哪邊走 */}
+        {ROOMS.map(r => {
+          const inRoom = shown.filter(m => roomOf(m.id).key === r.key);
+          if (!inRoom.length) return null;
+          const all = list.filter(m => roomOf(m.id).key === r.key);
+          const roomFree = all.filter(m => m.status === 'available' && !m.queue.length).length;
+          return (
+            <Card key={r.key} style={{ padding: 0, overflow: 'hidden' }}>
+              <View style={st.roomHead}>
+                <Ionicons name={r.key === 'left' ? 'arrow-back' : 'arrow-forward'} size={17} color={C.primaryDark} />
+                <Text style={st.roomName}>{r.name}</Text>
+                <Text style={st.roomNear}>{r.near}</Text>
+                <Text style={[st.roomFree, { color: roomFree ? C.primaryDark : C.sub }]}>可用 {roomFree}／{all.length}</Text>
+              </View>
+              {inRoom.map(m => (
+                <Pressable key={m.id} onPress={() => open(m.id)} style={({ pressed }) => [st.row, st.rowLine, pressed && { backgroundColor: '#F6F8F7' }]}>
+                  <View style={[st.light, { backgroundColor: STATUS[m.status].color }]} />
+                  <MachineIcon size={24} />
+                  <Text style={st.id}>{m.id}</Text>
+                  <StatusPill status={m.status} small />
+                  <Text style={st.hint} numberOfLines={1}>{machineHint(m, s.vnow, me)}</Text>
+                  <Ionicons name="chevron-forward" size={18} color="#A3ACB8" />
+                </Pressable>
+              ))}
+            </Card>
+          );
+        })}
         <Text style={st.foot}>左邊的色條跟機台上方的狀態燈同色，遠遠就看得出哪台能用。</Text>
       </ScrollView>
     </SafeAreaView>
@@ -130,6 +147,10 @@ const st = StyleSheet.create({
   bannerSub: { fontSize: 14, color: C.sub },
   mine: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, borderWidth: 1.5 },
   mineText: { flex: 1, fontSize: 15, fontWeight: '700', color: C.text },
+  roomHead: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 10, paddingHorizontal: 14, backgroundColor: C.primarySoft },
+  roomName: { fontSize: 15, fontWeight: '800', color: C.text },
+  roomNear: { flex: 1, fontSize: 12, color: C.sub },
+  roomFree: { fontSize: 13, fontWeight: '700' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 13, paddingRight: 14, paddingLeft: 0 },
   rowLine: { borderTopWidth: 1, borderTopColor: C.line },
   light: { width: 5, alignSelf: 'stretch', borderTopRightRadius: 3, borderBottomRightRadius: 3, marginRight: 4 },
