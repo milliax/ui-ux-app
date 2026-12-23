@@ -21,10 +21,10 @@ export const DORM = '十三舍';
 const others = ['111550001', '111550002', '112550003', '112550004', '113550005', '113550006'];
 export const randomOther = () => others[Math.floor(Math.random() * others.length)];
 
-/** 每層兩間洗衣間，在左右兩端樓梯的對面，各 2 台（7F 已現場確認；其他樓層先比照） */
+/** 每層兩間洗衣間，在左右兩端樓梯的對面，各 1 台洗衣機、1 台烘衣機；App 只管洗衣機（7F 已現場確認；其他樓層先比照） */
 export const ROOMS = [
-  { key: 'left', name: '左側洗衣間', near: '左側樓梯對面', nums: [1, 2] },
-  { key: 'right', name: '右側洗衣間', near: '右側樓梯對面', nums: [3, 4] },
+  { key: 'left', name: '左側洗衣間', near: '左側樓梯對面', nums: [1] },
+  { key: 'right', name: '右側洗衣間', near: '右側樓梯對面', nums: [2] },
 ] as const;
 export const roomOf = (id: string) => ROOMS.find(r => (r.nums as readonly number[]).includes(Number(id.slice(-2)))) ?? ROOMS[0];
 
@@ -32,10 +32,10 @@ export const roomOf = (id: string) => ROOMS.find(r => (r.nums as readonly number
 export function seedMachines(now: number): Machine[] {
   const list: Machine[] = [];
   const layout: Record<string, Machine['status'][]> = {
-    '5F': ['available', 'washing', 'pickup', 'available'],
-    '6F': ['washing', 'pickup', 'reserved', 'available'],
-    '7F': ['washing', 'available', 'fault', 'available'],
-    '8F': ['available', 'confirming', 'washing', 'offline'],
+    '5F': ['available', 'fault'],
+    '6F': ['reserved', 'pickup'],
+    '7F': ['washing', 'available'],
+    '8F': ['confirming', 'offline'],
   };
   for (const floor of FLOORS) {
     layout[floor].forEach((status, i) => {
@@ -74,17 +74,17 @@ export function seedMachines(now: number): Machine[] {
 export function seedHistory(now: number): WashRecord[] {
   const day = 24 * 60 * MIN;
   return [
-    { id: 'h1', machineId: '7F-03', program: 'standard', startedAt: now - 4 * day, endedAt: now - 4 * day + 40 * MIN, pickedAt: now - 4 * day + 44 * MIN, result: '已完成' },
+    { id: 'h1', machineId: '7F-02', program: 'standard', startedAt: now - 4 * day, endedAt: now - 4 * day + 40 * MIN, pickedAt: now - 4 * day + 44 * MIN, result: '已完成' },
     { id: 'h2', machineId: '7F-01', program: 'standard', startedAt: now - 6 * day, endedAt: now - 6 * day + 40 * MIN, pickedAt: now - 6 * day + 41 * MIN, result: '已完成' },
-    { id: 'h3', machineId: '7F-04', program: 'quick', startedAt: now - 11 * day, endedAt: now - 11 * day + 25 * MIN, pickedAt: now - 11 * day + 47 * MIN, result: '逾時取衣' },
+    { id: 'h3', machineId: '7F-01', program: 'quick', startedAt: now - 11 * day, endedAt: now - 11 * day + 25 * MIN, pickedAt: now - 11 * day + 47 * MIN, result: '逾時取衣' },
     { id: 'h4', machineId: '5F-02', program: 'bedding', startedAt: now - 23 * day, endedAt: now - 23 * day + 60 * MIN, pickedAt: now - 23 * day + 66 * MIN, result: '已完成' },
-    { id: 'h5', machineId: '7F-03', program: 'standard', startedAt: now - 38 * day, endedAt: now - 38 * day + 12 * MIN, result: '異常中止' },
+    { id: 'h5', machineId: '7F-02', program: 'standard', startedAt: now - 38 * day, endedAt: now - 38 * day + 12 * MIN, result: '異常中止' },
   ];
 }
 
 export function seedCases(now: number): FaultCase[] {
   const day = 24 * 60 * MIN;
   return [
-    { id: 'c1', machineId: '7F-03', type: '投幣失敗', desc: '投入硬幣後，機台仍無法啟動。', at: now - 38 * day, source: 'app', status: '已修復' },
+    { id: 'c1', machineId: '7F-02', type: '投幣失敗', desc: '投入硬幣後，機台仍無法啟動。', at: now - 38 * day, source: 'app', status: '已修復' },
   ];
 }

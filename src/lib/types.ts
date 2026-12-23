@@ -4,7 +4,7 @@ export type FaultType = '投幣失敗' | '機台不會動' | '其他問題';
 export type Program = { key: string; name: string; minutes: number; price: number };
 
 export type Machine = {
-  id: string; // 7F-03
+  id: string; // 7F-02
   floor: string; // 7F
   status: MachineStatus;
   owner?: string; // 正在使用的學號

@@ -42,7 +42,7 @@ export default function Records() {
       </View>
       <View style={st.search}>
         <Ionicons name="search" size={18} color={C.sub} />
-        <TextInput value={q} onChangeText={setQ} placeholder="搜尋機台，例如 7F-03" autoCapitalize="characters" style={{ flex: 1, fontSize: 15 }} />
+        <TextInput value={q} onChangeText={setQ} placeholder="搜尋機台，例如 7F-02" autoCapitalize="characters" style={{ flex: 1, fontSize: 15 }} />
       </View>
 
       {tab === 'wash' && (
