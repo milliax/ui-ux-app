@@ -15,7 +15,7 @@ export default function Account() {
         <View style={{ flex: 1 }}>
           <Text style={st.name}>{u?.name}</Text>
           <Text style={st.sub}>{u?.studentId}</Text>
-          <Text style={st.sub}>{u?.dorm} {u?.floor}・住宿資格已驗證</Text>
+          <Text style={st.sub}>學校帳號已驗證・預設樓層 {u?.dorm} {u?.floor}</Text>
         </View>
       </Card>
 

@@ -76,7 +76,7 @@ export default function Login() {
         <Text style={s.slogan}>讓洗衣時間更好安排</Text>
         <View style={{ height: 36 }} />
         <Button title="交大單一入口登入" icon="log-in-outline" onPress={submit} style={{ alignSelf: 'stretch' }} />
-        <Text style={s.hint}>使用校園帳號驗證住宿資格</Text>
+        <Text style={s.hint}>使用陽明交大學校帳號登入</Text>
       </View>
 
       <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
