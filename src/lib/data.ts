@@ -8,7 +8,7 @@ export const PROGRAMS: Program[] = [
 ];
 export const programOf = (key?: string) => PROGRAMS.find(p => p.key === key) ?? PROGRAMS[0];
 
-export const FLOORS = ['5F', '6F', '7F', '8F'];
+export const FLOORS = ['2F', '3F', '4F', '5F', '6F', '7F', '8F', '9F'];
 export const MIN = 60_000;
 export const HOLD_MS = 5 * MIN; // 預約保留 5 分鐘
 export const RESERVE_COOLDOWN_MS = 15 * MIN; // 15 分鐘內只能預約一次
@@ -21,7 +21,7 @@ export const DORM = '十三舍';
 const others = ['111550001', '111550002', '112550003', '112550004', '113550005', '113550006'];
 export const randomOther = () => others[Math.floor(Math.random() * others.length)];
 
-/** 每層兩間洗衣間，在左右兩端樓梯的對面，各 1 台洗衣機、1 台烘衣機；App 只管洗衣機（7F 已現場確認；其他樓層先比照） */
+/** 每層兩間洗衣間，在左右兩端樓梯的對面，各 1 台洗衣機、1 台烘衣機；App 只管洗衣機。十三舍 2F–9F 每層都一樣 */
 export const ROOMS = [
   { key: 'left', name: '左側洗衣間', near: '左側樓梯對面', nums: [1] },
   { key: 'right', name: '右側洗衣間', near: '右側樓梯對面', nums: [2] },
@@ -32,10 +32,14 @@ export const roomOf = (id: string) => ROOMS.find(r => (r.nums as readonly number
 export function seedMachines(now: number): Machine[] {
   const list: Machine[] = [];
   const layout: Record<string, Machine['status'][]> = {
+    '2F': ['available', 'washing'],
+    '3F': ['washing', 'available'],
+    '4F': ['pickup', 'washing'],
     '5F': ['available', 'fault'],
     '6F': ['reserved', 'pickup'],
     '7F': ['washing', 'available'],
     '8F': ['confirming', 'offline'],
+    '9F': ['available', 'available'],
   };
   for (const floor of FLOORS) {
     layout[floor].forEach((status, i) => {

@@ -141,7 +141,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           saved.doubleNext = !!saved.doubleNext || !!(saved.bannedUntil && saved.bannedUntil > saved.vnow);
           delete saved.bannedUntil;
           if (saved.user) saved.user = { ...saved.user, dorm: DORM };
-          // 舊版每層 4–7 台，改成跟現場一樣每層 2 台洗衣機：機台重設，自己的紀錄留著
+          // 舊版樓層或台數不同，改成跟現場一樣 2F–9F、每層 2 台洗衣機：機台重設，自己的紀錄留著
           const fresh = seedMachines(saved.vnow);
           if (saved.machines.map(m => m.id).join() !== fresh.map(m => m.id).join()) {
             saved.machines = fresh;

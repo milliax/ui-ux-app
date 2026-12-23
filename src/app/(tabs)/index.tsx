@@ -35,8 +35,8 @@ export default function Home() {
             return (
               <Pressable key={f} onPress={() => setFloor(f)} accessibilityRole="button" accessibilityState={{ selected: on }}
                 accessibilityLabel={f + ' 可用 ' + n + ' 台'} style={[st.floorBox, on && st.floorOn]}>
-                <Text style={[st.floorName, on && { color: C.primaryDark }]}>{f}</Text>
                 <View style={st.floorCount}>
+                  <Text style={[st.floorName, on && { color: C.primaryDark }]}>{f}</Text>
                   <View style={[st.floorDot, { backgroundColor: n ? STATUS.available.color : C.danger }]} />
                   <Text style={st.floorN}>{n}台</Text>
                 </View>
@@ -131,8 +131,8 @@ export default function Home() {
 const st = StyleSheet.create({
   page: { padding: 16, gap: 12, paddingBottom: 40 },
   title: { fontSize: 26, fontWeight: '800', color: C.text, textAlign: 'center', marginTop: 4 },
-  floors: { flexDirection: 'row', gap: 8 },
-  floorBox: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 10, borderRadius: 14, borderWidth: 1.5, borderColor: C.line, backgroundColor: '#fff' },
+  floors: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  floorBox: { flexGrow: 1, flexBasis: '22%', alignItems: 'center', gap: 2, paddingTop: 9, paddingBottom: 5, borderRadius: 14, borderWidth: 1.5, borderColor: C.line, backgroundColor: '#fff' },
   floorOn: { borderColor: C.primary, backgroundColor: C.primarySoft },
   floorName: { fontSize: 15, fontWeight: '800', color: C.text },
   floorCount: { flexDirection: 'row', alignItems: 'center', gap: 5 },
